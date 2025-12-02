@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image to ASCII Converter</title>
+    <style>
+        body {
+            font-family: monospace;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .controls {
+            background: white;
+            padding: 15px;
+            border: 1px solid #ddd;
+            margin-bottom: 20px;
+        }
+        
+        .control-group {
+            margin-bottom: 10px;
+        }
+        
+        label {
+            display: inline-block;
+            width: 120px;
+        }
+        
+        input[type="range"] {
+            width: 200px;
+        }
+        
+        input[type="file"] {
+            margin-bottom: 10px;
+        }
+        
+        button {
+            padding: 8px 15px;
+            cursor: pointer;
+            background: #333;
+            color: white;
+            border: none;
+            margin-right: 10px;
+        }
+        
+        button:hover {
+            background: #555;
+        }
+        
+        #asciiOutput {
+            background: black;
+            color: white;
+            padding: 10px;
+            overflow: auto;
+            white-space: pre;
+            line-height: 1;
+            font-size: 8px;
+            border: 1px solid #333;
+        }
+        
+        #preview {
+            max-width: 100%;
+            height: auto;
+            display: none;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+        }
+        
+        #videoPreview {
+            max-width: 100%;
+            height: auto;
+            display: none;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <h1>iris's media ascii converter</h1>
+    
+    <div class="controls">
+        <div class="control-group">
+            <input type="file" id="imageInput" accept="image/*,video/*">
+            <button id="pasteBtn">Paste from Clipboard (Ctrl+V)</button>
+        </div>
+        
+        <div class="control-group">
+            <label for="widthSlider">Width (chars):</label>
+            <input type="range" id="widthSlider" min="50" max="300" value="100">
+            <span id="widthValue">100</span>
+        </div>
+        
+        <div class="control-group">
+            <label for="contrastSlider">Contrast:</label>
+            <input type="range" id="contrastSlider" min="50" max="200" value="100">
+            <span id="contrastValue">100%</span>
+        </div>
+        
+        <div class="control-group">
+            <label for="charSet">Character Set:</label>
+            <select id="charSet">
+                <option value="standard">Standard</option>
+                <option value="detailed">Detailed</option>
+                <option value="simple">Simple</option>
+                <option value="blocks">Blocks</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label for="colorMode">Color Mode:</label>
+            <select id="colorMode">
+                <option value="bw">Black & White</option>
+                <option value="color">Color</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label for="effect">Visual Effect:</label>
+            <select id="effect">
+                <option value="none">None</option>
+                <option value="blur">Blur</option>
+                <option value="sharpen">Sharpen</option>
+                <option value="edge">Edge Detection</option>
+                <option value="invert">Invert</option>
+                <option value="sepia">Sepia</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <button id="convertBtn">Convert to ASCII</button>
+            <button id="copyBtn">Copy to Clipboard</button>
+            <button id="downloadBtn">Download as TXT</button>
+            <button id="downloadHtmlBtn">Download as HTML</button>
+        </div>
+    </div>
+    
+    <img id="preview" alt="Preview">
+    <video id="videoPreview" controls></video>
+    
+    <div id="asciiOutput"></div>
+    
+    <footer style="text-align: center; margin-top: 20px; color: #666; font-size: 14px;">
+        made with love by iris
+    </footer>
+    
+    <script>
+        const charSets = {
+            standard: ' .:-=+*#%@',
+            detailed: ' .\':;,^-~"+<>i!lI?/\\|()1{}[]rcvunxzjftLCJUYXZO0Qoahkbdpqwm*WMB8&%$#@',
+            simple: ' .,;+#@',
+            blocks: ' ░▒▓█'
+        };
+        
+        let currentImage = null;
+        let currentVideo = null;
+        let videoInterval = null;
+        
+        const imageInput = document.getElementById('imageInput');
+        const preview = document.getElementById('preview');
+        const videoPreview = document.getElementById('videoPreview');
+        const asciiOutput = document.getElementById('asciiOutput');
+        const widthSlider = document.getElementById('widthSlider');
+        const widthValue = document.getElementById('widthValue');
+        const contrastSlider = document.getElementById('contrastSlider');
+        const contrastValue = document.getElementById('contrastValue');
+        const charSetSelect = document.getElementById('charSet');
+        const colorModeSelect = document.getElementById('colorMode');
+        const effectSelect = document.getElementById('effect');
+        const convertBtn = document.getElementById('convertBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
+        const pasteBtn = document.getElementById('pasteBtn');
+        
+        imageInput.addEventListener('change', handleFileUpload);
+        widthSlider.addEventListener('input', updateWidthDisplay);
+        contrastSlider.addEventListener('input', updateContrastDisplay);
+        convertBtn.addEventListener('click', convertToASCII);
+        copyBtn.addEventListener('click', copyToClipboard);
+        downloadBtn.addEventListener('click', downloadASCII);
+        downloadHtmlBtn.addEventListener('click', downloadHTMLVersion);
+        pasteBtn.addEventListener('click', pasteFromClipboard);
+        document.addEventListener('paste', handlePaste);
+        
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.type.startsWith('video/')) {
+                handleVideoUpload(file);
+            } else {
+                handleImageUpload(file);
+            }
+        }
+        
+        function handleImageUpload(file) {
+            currentVideo = null;
+            if (videoInterval) {
+                clearInterval(videoInterval);
+                videoInterval = null;
+            }
+            videoPreview.style.display = 'none';
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                currentImage = new Image();
+                currentImage.onload = function() {
+                    preview.src = event.target.result;
+                    preview.style.display = 'block';
+                    convertToASCII();
+                };
+                currentImage.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function handleVideoUpload(file) {
+            currentImage = null;
+            preview.style.display = 'none';
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                videoPreview.src = event.target.result;
+                videoPreview.style.display = 'block';
+                currentVideo = videoPreview;
+                
+                videoPreview.addEventListener('play', startVideoProcessing);
+                videoPreview.addEventListener('pause', stopVideoProcessing);
+                videoPreview.addEventListener('seeked', processVideoFrame);
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function startVideoProcessing() {
+            if (videoInterval) clearInterval(videoInterval);
+            videoInterval = setInterval(processVideoFrame, 100);
+        }
+        
+        function stopVideoProcessing() {
+            if (videoInterval) {
+                clearInterval(videoInterval);
+                videoInterval = null;
+            }
+        }
+        
+        function processVideoFrame() {
+            if (!currentVideo || currentVideo.paused) return;
+            
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = currentVideo.videoWidth;
+            canvas.height = currentVideo.videoHeight;
+            ctx.drawImage(currentVideo, 0, 0);
+            
+            const tempImg = new Image();
+            tempImg.onload = function() {
+                currentImage = tempImg;
+                convertToASCII();
+            };
+            tempImg.src = canvas.toDataURL();
+        }
+        
+        async function pasteFromClipboard() {
+            try {
+                const clipboardItems = await navigator.clipboard.read();
+                for (const item of clipboardItems) {
+                    for (const type of item.types) {
+                        if (type.startsWith('image/')) {
+                            const blob = await item.getType(type);
+                            const file = new File([blob], 'pasted-image.png', { type });
+                            handleImageUpload(file);
+                            return;
+                        }
+                    }
+                }
+                alert('No image found in clipboard');
+            } catch (err) {
+                alert('Failed to paste: ' + err.message);
+            }
+        }
+        
+        function handlePaste(e) {
+            const items = e.clipboardData.items;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const file = items[i].getAsFile();
+                    handleImageUpload(file);
+                    break;
+                }
+            }
+        }
+        
+        function updateWidthDisplay() {
+            widthValue.textContent = widthSlider.value;
+        }
+        
+        function updateContrastDisplay() {
+            contrastValue.textContent = contrastSlider.value + '%';
+        }
+        
+        function convertToASCII() {
+            if (!currentImage) {
+                alert('Please upload an image or video first');
+                return;
+            }
+            
+            const width = parseInt(widthSlider.value);
+            const contrast = parseInt(contrastSlider.value) / 100;
+            const chars = charSets[charSetSelect.value];
+            const colorMode = colorModeSelect.value;
+            const effect = effectSelect.value;
+            
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            const aspectRatio = currentImage.height / currentImage.width;
+            const height = Math.floor(width * aspectRatio * 0.5);
+            
+            canvas.width = width;
+            canvas.height = height;
+            
+            ctx.drawImage(currentImage, 0, 0, width, height);
+            let imageData = ctx.getImageData(0, 0, width, height);
+            
+            if (effect !== 'none') {
+                imageData = applyEffect(imageData, effect);
+            }
+            
+            const pixels = imageData.data;
+            
+            if (colorMode === 'color') {
+                let htmlAscii = '';
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        const r = pixels[offset];
+                        const g = pixels[offset + 1];
+                        const b = pixels[offset + 2];
+                        
+                        let brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                        brightness = ((brightness - 0.5) * contrast + 0.5);
+                        brightness = Math.max(0, Math.min(1, brightness));
+                        
+                        const charIndex = Math.floor(brightness * (chars.length - 1));
+                        const char = chars[charIndex];
+                        
+                        htmlAscii += `<span style="color:rgb(${r},${g},${b})">${char}</span>`;
+                    }
+                    htmlAscii += '\n';
+                }
+                asciiOutput.innerHTML = htmlAscii;
+            } else {
+                let ascii = '';
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        const r = pixels[offset];
+                        const g = pixels[offset + 1];
+                        const b = pixels[offset + 2];
+                        
+                        let brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                        brightness = ((brightness - 0.5) * contrast + 0.5);
+                        brightness = Math.max(0, Math.min(1, brightness));
+                        
+                        const charIndex = Math.floor(brightness * (chars.length - 1));
+                        ascii += chars[charIndex];
+                    }
+                    ascii += '\n';
+                }
+                asciiOutput.textContent = ascii;
+            }
+        }
+        
+        function applyEffect(imageData, effect) {
+            const data = imageData.data;
+            const width = imageData.width;
+            const height = imageData.height;
+            const result = new Uint8ClampedArray(data);
+            
+            if (effect === 'blur') {
+                const kernel = [1/9, 1/9, 1/9, 1/9, 1/9, 1/9, 1/9, 1/9, 1/9];
+                return applyKernel(data, width, height, kernel, 3);
+            } else if (effect === 'sharpen') {
+                const kernel = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+                return applyKernel(data, width, height, kernel, 3);
+            } else if (effect === 'edge') {
+                for (let i = 0; i < data.length; i += 4) {
+                    const gray = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                    result[i] = result[i + 1] = result[i + 2] = gray > 128 ? 255 : 0;
+                    result[i + 3] = 255;
+                }
+                return new ImageData(result, width, height);
+            } else if (effect === 'invert') {
+                for (let i = 0; i < data.length; i += 4) {
+                    result[i] = 255 - data[i];
+                    result[i + 1] = 255 - data[i + 1];
+                    result[i + 2] = 255 - data[i + 2];
+                }
+                return new ImageData(result, width, height);
+            } else if (effect === 'sepia') {
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i], g = data[i + 1], b = data[i + 2];
+                    result[i] = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+                    result[i + 1] = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+                    result[i + 2] = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+                }
+                return new ImageData(result, width, height);
+            }
+            
+            return imageData;
+        }
+        
+        function applyKernel(data, width, height, kernel, size) {
+            const result = new Uint8ClampedArray(data);
+            const half = Math.floor(size / 2);
+            
+            for (let y = half; y < height - half; y++) {
+                for (let x = half; x < width - half; x++) {
+                    for (let c = 0; c < 3; c++) {
+                        let sum = 0;
+                        for (let ky = 0; ky < size; ky++) {
+                            for (let kx = 0; kx < size; kx++) {
+                                const py = y + ky - half;
+                                const px = x + kx - half;
+                                const idx = (py * width + px) * 4 + c;
+                                sum += data[idx] * kernel[ky * size + kx];
+                            }
+                        }
+                        result[(y * width + x) * 4 + c] = Math.max(0, Math.min(255, sum));
+                    }
+                }
+            }
+            return new ImageData(result, width, height);
+        }
+        
+        function copyToClipboard() {
+            const text = asciiOutput.textContent || asciiOutput.innerText;
+            if (!text) {
+                alert('No ASCII art to copy');
+                return;
+            }
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(err => {
+                alert('Failed to copy: ' + err);
+            });
+        }
+        
+        function downloadASCII() {
+            const text = asciiOutput.textContent || asciiOutput.innerText;
+            if (!text) {
+                alert('No ASCII art to download');
+                return;
+            }
+            
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ascii-art.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function downloadHTMLVersion() {
+            const content = asciiOutput.innerHTML || asciiOutput.textContent;
+            if (!content) {
+                alert('No ASCII art to download');
+                return;
+            }
+            
+            const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>ASCII Art</title>
+    <style>
+        body {
+            background: black;
+            color: white;
+            font-family: monospace;
+            padding: 20px;
+            margin: 0;
+        }
+        pre {
+            white-space: pre;
+            line-height: 1;
+            font-size: 8px;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <pre>${content}</pre>
+</body>
+</html>`;
+            
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ascii-art.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    </script>
+</body>
+</html>
