@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ASCII Converter - Mobile</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: monospace;
+            margin: 0;
+            padding: 10px;
+            background: #f5f5f5;
+            touch-action: manipulation;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 18px;
+            margin: 10px 0;
+        }
+        
+        .controls {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+        
+        .control-group {
+            margin-bottom: 12px;
+        }
+        
+        label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 40px;
+        }
+        
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+        }
+        
+        select {
+            width: 100%;
+            padding: 12px;
+            font-size: 14px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background: white;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            background: #333;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        button:active {
+            background: #555;
+        }
+        
+        #asciiOutput {
+            background: black;
+            color: white;
+            padding: 10px;
+            overflow: auto;
+            white-space: pre;
+            line-height: 1;
+            font-size: 6px;
+            border-radius: 5px;
+            min-height: 200px;
+        }
+        
+        #preview, #videoPreview {
+            width: 100%;
+            height: auto;
+            display: none;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        
+        .value-display {
+            display: inline-block;
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 3px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>iris's media ascii converter</h1>
+    
+    <div class="controls">
+        <div class="control-group">
+            <label>Upload Image/Video</label>
+            <input type="file" id="imageInput" accept="image/*,video/mp4,video/webm,video/ogg,video/*">
+        </div>
+        
+        <div class="control-group">
+            <label>Width: <span class="value-display" id="widthValue">100</span></label>
+            <input type="range" id="widthSlider" min="30" max="200" value="100">
+        </div>
+        
+        <div class="control-group">
+            <label>Contrast: <span class="value-display" id="contrastValue">100%</span></label>
+            <input type="range" id="contrastSlider" min="50" max="200" value="100">
+        </div>
+        
+        <div class="control-group">
+            <label>Character Set</label>
+            <select id="charSet">
+                <option value="standard">Standard</option>
+                <option value="detailed">Detailed</option>
+                <option value="simple">Simple</option>
+                <option value="blocks">Blocks</option>
+                <option value="unicode">Unicode</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>Color Mode</label>
+            <select id="colorMode">
+                <option value="bw">Black & White</option>
+                <option value="color">Color</option>
+                <option value="custom">Custom Colors</option>
+            </select>
+        </div>
+        
+        <div class="control-group" id="prideStyleGroup" style="display: none;">
+            <label>Pride Style</label>
+            <select id="prideStyle">
+                <option value="horizontal">Horizontal Stripes</option>
+                <option value="vertical">Vertical Stripes</option>
+                <option value="diagonal">Diagonal Stripes</option>
+                <option value="wave">Wave</option>
+                <option value="gradient">Radial Gradient</option>
+                <option value="checkerboard">Checkerboard</option>
+                <option value="spiral">Spiral</option>
+                <option value="zigzag">Zigzag</option>
+                <option value="concentric">Concentric Circles</option>
+                <option value="diamond">Diamond Pattern</option>
+                <option value="rays">Radial Rays</option>
+                <option value="sinwave">Sine Wave</option>
+                <option value="plaid">Plaid/Grid</option>
+                <option value="fade">Horizontal Fade</option>
+                <option value="noise">Random Noise</option>
+            </select>
+        </div>
+        
+        <div class="control-group" id="customColorGroup" style="display: none;">
+            <label>Custom Pride Colors</label>
+            <input type="text" id="customColors" placeholder="#FF0000,#00FF00,#0000FF" style="width: 100%; padding: 12px; font-size: 14px; border: 2px solid #ddd; border-radius: 5px;">
+            <button id="applyCustomColors">Apply Custom Colors</button>
+        </div>
+        
+        <div class="control-group">
+            <label>Visual Effect</label>
+            <select id="effect">
+                <option value="none">None</option>
+                <option value="blur">Blur</option>
+                <option value="sharpen">Sharpen</option>
+                <option value="edge">Edge Detection</option>
+                <option value="invert">Invert</option>
+                <option value="sepia">Sepia</option>
+            </select>
+        </div>
+        
+        <button id="convertBtn">Convert to ASCII</button>
+        <button id="copyBtn">Copy to Clipboard</button>
+        <button id="downloadBtn">Download as TXT</button>
+        <button id="downloadHtmlBtn">Download as HTML</button>
+        <button id="downloadVideoBtn" style="display: none;">Download ASCII Video</button>
+    </div>
+    
+    <img id="preview" alt="Preview">
+    <video id="videoPreview" controls playsinline></video>
+    
+    <div id="asciiOutput"></div>
+    
+    <footer id="footer" style="text-align: center; margin: 20px 0; color: #666; font-size: 12px;">
+        made with love by iris
+    </footer>
+    
+    <script>
+        const charSets = {
+            standard: ' .:-=+*#%@',
+            detailed: ' .\':;,^-~"+<>i!lI?/\\|()1{}[]rcvunxzjftLCJUYXZO0Qoahkbdpqwm*WMB8&%$#@',
+            simple: ' .,;+#@',
+            blocks: ' ░▒▓█',
+            unicode: ' ⌊⌋⌉⌈‱⁝‼⌂⁒⁊⏕$฿₩₢௹৲₵ϐὥὟἿ⩲⩯⩨⩥⩞⩣⩄⨷⨨⨝⨕⨅⨈⨉⨆⋱⋳⋰⋮⋯⋟⋜⋛⋘⊳⊴⊠⊬⊮⊫∵∰∯ↂↈ∑∎∏∐ⅻⅸⅴⅫⁱ⁵⅔⅚■◻□◪◩◘⌌⌜◭◬◿◺◴◷◳◨◢◣◤◥◝◟◞◗◒▽▼◈◌●▴◄►◅▷▰⇿▤▪▫▯▮▦▣▥▨▬▭⇻⇺⇶⇯⇬⇫⇮⇱⇵⇷⇸⇼⇪'
+        };
+        
+        let currentImage = null;
+        let currentVideo = null;
+        let videoInterval = null;
+        
+        const imageInput = document.getElementById('imageInput');
+        const preview = document.getElementById('preview');
+        const videoPreview = document.getElementById('videoPreview');
+        const asciiOutput = document.getElementById('asciiOutput');
+        const widthSlider = document.getElementById('widthSlider');
+        const widthValue = document.getElementById('widthValue');
+        const contrastSlider = document.getElementById('contrastSlider');
+        const contrastValue = document.getElementById('contrastValue');
+        const charSetSelect = document.getElementById('charSet');
+        const colorModeSelect = document.getElementById('colorMode');
+        const prideStyleSelect = document.getElementById('prideStyle');
+        const prideStyleGroup = document.getElementById('prideStyleGroup');
+        const customColorGroup = document.getElementById('customColorGroup');
+        const customColorsInput = document.getElementById('customColors');
+        const applyCustomColorsBtn = document.getElementById('applyCustomColors');
+        const effectSelect = document.getElementById('effect');
+        const convertBtn = document.getElementById('convertBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadHtmlBtn = document.getElementById('downloadHtmlBtn');
+        const downloadVideoBtn = document.getElementById('downloadVideoBtn');
+        const footer = document.getElementById('footer');
+        
+        let prideUnlocked = false;
+        let clickCount = 0;
+        
+        footer.addEventListener('click', function() {
+            clickCount++;
+            if (clickCount === 3 && !prideUnlocked) {
+                prideUnlocked = true;
+                const prideOptions = [
+                    { value: 'pride', text: 'Pride Flag' },
+                    { value: 'trans', text: 'Trans Flag' },
+                    { value: 'bi', text: 'Bi Flag' },
+                    { value: 'pan', text: 'Pan Flag' },
+                    { value: 'lesbian', text: 'Lesbian Flag' },
+                    { value: 'nonbinary', text: 'Non-Binary Flag' },
+                    { value: 'ace', text: 'Ace Flag' },
+                    { value: 'aro', text: 'Aro Flag' }
+                ];
+                prideOptions.forEach(opt => {
+                    const option = document.createElement('option');
+                    option.value = opt.value;
+                    option.textContent = opt.text;
+                    colorModeSelect.appendChild(option);
+                });
+                footer.style.color = '#ff69b4';
+                footer.textContent = 'made with love by iris 🏳️‍🌈';
+            }
+        });
+        
+        colorModeSelect.addEventListener('change', function() {
+            const prideFlags = ['pride', 'trans', 'bi', 'pan', 'lesbian', 'nonbinary', 'ace', 'aro'];
+            if (prideFlags.includes(colorModeSelect.value)) {
+                prideStyleGroup.style.display = 'block';
+                customColorGroup.style.display = 'none';
+            } else if (colorModeSelect.value === 'custom') {
+                prideStyleGroup.style.display = 'block';
+                customColorGroup.style.display = 'block';
+            } else {
+                prideStyleGroup.style.display = 'none';
+                customColorGroup.style.display = 'none';
+            }
+        });
+        
+        prideStyleSelect.addEventListener('change', function() {
+            // No longer needed since custom is in color mode
+        });
+        
+        let customFlagColors = [];
+        applyCustomColorsBtn.addEventListener('click', function() {
+            const colors = customColorsInput.value.split(',').map(c => c.trim()).filter(c => c.match(/^#[0-9A-Fa-f]{6}$/));
+            if (colors.length === 0) {
+                alert('Please enter valid hex colors (e.g., #FF0000,#00FF00,#0000FF)');
+                return;
+            }
+            customFlagColors = colors;
+            if (colorModeSelect.value !== 'bw' && colorModeSelect.value !== 'color') {
+                convertToASCII();
+            }
+        });
+        
+        imageInput.addEventListener('change', handleFileUpload);
+        widthSlider.addEventListener('input', updateWidthDisplay);
+        contrastSlider.addEventListener('input', updateContrastDisplay);
+        convertBtn.addEventListener('click', convertToASCII);
+        copyBtn.addEventListener('click', copyToClipboard);
+        downloadBtn.addEventListener('click', downloadASCII);
+        downloadHtmlBtn.addEventListener('click', downloadHTMLVersion);
+        downloadVideoBtn.addEventListener('click', downloadASCIIVideo);
+        
+        function handleFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            if (file.type.startsWith('video/')) {
+                handleVideoUpload(file);
+            } else {
+                handleImageUpload(file);
+            }
+        }
+        
+        function handleImageUpload(file) {
+            currentVideo = null;
+            if (videoInterval) {
+                clearInterval(videoInterval);
+                videoInterval = null;
+            }
+            videoPreview.style.display = 'none';
+            downloadVideoBtn.style.display = 'none';
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                currentImage = new Image();
+                currentImage.onload = function() {
+                    preview.src = event.target.result;
+                    preview.style.display = 'block';
+                    convertToASCII();
+                };
+                currentImage.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function handleVideoUpload(file) {
+            currentImage = null;
+            preview.style.display = 'none';
+            downloadVideoBtn.style.display = 'block';
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                videoPreview.src = event.target.result;
+                videoPreview.style.display = 'block';
+                currentVideo = videoPreview;
+                
+                videoPreview.addEventListener('play', startVideoProcessing);
+                videoPreview.addEventListener('pause', stopVideoProcessing);
+                videoPreview.addEventListener('seeked', processVideoFrame);
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function startVideoProcessing() {
+            if (videoInterval) clearInterval(videoInterval);
+            videoInterval = setInterval(processVideoFrame, 16.67);
+        }
+        
+        function stopVideoProcessing() {
+            if (videoInterval) {
+                clearInterval(videoInterval);
+                videoInterval = null;
+            }
+        }
+        
+        function processVideoFrame() {
+            if (!currentVideo || currentVideo.paused) return;
+            
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = currentVideo.videoWidth;
+            canvas.height = currentVideo.videoHeight;
+            ctx.drawImage(currentVideo, 0, 0);
+            
+            const tempImg = new Image();
+            tempImg.onload = function() {
+                currentImage = tempImg;
+                convertToASCII();
+            };
+            tempImg.src = canvas.toDataURL();
+        }
+        
+        function updateWidthDisplay() {
+            widthValue.textContent = widthSlider.value;
+        }
+        
+        function updateContrastDisplay() {
+            contrastValue.textContent = contrastSlider.value + '%';
+        }
+        
+        function convertToASCII() {
+            if (!currentImage) {
+                alert('Please upload an image or video first');
+                return;
+            }
+            
+            const width = parseInt(widthSlider.value);
+            const contrast = parseInt(contrastSlider.value) / 100;
+            const chars = charSets[charSetSelect.value];
+            const colorMode = colorModeSelect.value;
+            const prideStyle = prideStyleSelect.value;
+            const effect = effectSelect.value;
+            
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            
+            const aspectRatio = currentImage.height / currentImage.width;
+            const height = Math.floor(width * aspectRatio * 0.5);
+            
+            canvas.width = width;
+            canvas.height = height;
+            
+            ctx.drawImage(currentImage, 0, 0, width, height);
+            let imageData = ctx.getImageData(0, 0, width, height);
+            
+            if (effect !== 'none') {
+                imageData = applyEffect(imageData, effect);
+            }
+            
+            const pixels = imageData.data;
+            
+            const prideFlags = {
+                pride: ['#E40303', '#FF8C00', '#FFED00', '#008026', '#24408E', '#732982'],
+                trans: ['#5BCEFA', '#F5A9B8', '#FFFFFF', '#F5A9B8', '#5BCEFA'],
+                bi: ['#D60270', '#D60270', '#9B4F96', '#0038A8', '#0038A8'],
+                pan: ['#FF218C', '#FFD800', '#21B1FF'],
+                lesbian: ['#D62900', '#FF9B56', '#FFFFFF', '#D462A6', '#A40062'],
+                nonbinary: ['#FFF430', '#FFFFFF', '#9C59D1', '#2C2C2C'],
+                ace: ['#000000', '#A3A3A3', '#FFFFFF', '#800080'],
+                aro: ['#3DA542', '#A7D379', '#FFFFFF', '#A9A9A9', '#000000']
+            };
+            
+            if (colorMode === 'color') {
+                let htmlAscii = '';
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        const r = pixels[offset];
+                        const g = pixels[offset + 1];
+                        const b = pixels[offset + 2];
+                        
+                        let brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                        brightness = ((brightness - 0.5) * contrast + 0.5);
+                        brightness = Math.max(0, Math.min(1, brightness));
+                        
+                        const charIndex = Math.floor(brightness * (chars.length - 1));
+                        const char = chars[charIndex];
+                        
+                        htmlAscii += `<span style="color:rgb(${r},${g},${b})">${char}</span>`;
+                    }
+                    htmlAscii += '\n';
+                }
+                asciiOutput.innerHTML = htmlAscii;
+            } else if (prideFlags[colorMode]) {
+                const flagColors = prideFlags[colorMode];
+                let htmlAscii = '';
+                
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        const r = pixels[offset];
+                        const g = pixels[offset + 1];
+                        const b = pixels[offset + 2];
+                        
+                        let brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                        brightness = ((brightness - 0.5) * contrast + 0.5);
+                        brightness = Math.max(0, Math.min(1, brightness));
+                        
+                        const charIndex = Math.floor(brightness * (chars.length - 1));
+                        const char = chars[charIndex];
+                        
+                        let stripeColor;
+                        if (prideStyle === 'horizontal') {
+                            const stripeIndex = Math.floor((y / height) * flagColors.length);
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'vertical') {
+                            const stripeIndex = Math.floor((x / width) * flagColors.length);
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'diagonal') {
+                            const stripeIndex = Math.floor(((x + y) / (width + height)) * flagColors.length);
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'wave') {
+                            const wave = Math.sin((x / width) * Math.PI * 4 + (y / height) * Math.PI * 2);
+                            const stripeIndex = Math.floor(((wave + 1) / 2) * (flagColors.length - 1));
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'gradient') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const maxDist = Math.sqrt(centerX * centerX + centerY * centerY);
+                            const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                            const stripeIndex = Math.floor((dist / maxDist) * (flagColors.length - 1));
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'checkerboard') {
+                            const checkSize = Math.max(1, Math.floor(width / (flagColors.length * 4)));
+                            const checkX = Math.floor(x / checkSize);
+                            const checkY = Math.floor(y / checkSize);
+                            const stripeIndex = (checkX + checkY) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'spiral') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const angle = Math.atan2(y - centerY, x - centerX);
+                            const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                            const stripeIndex = Math.floor((angle + Math.PI + dist * 0.1) / (2 * Math.PI / flagColors.length)) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'zigzag') {
+                            const zigzag = Math.abs(((x + y) % (width / 2)) - (width / 4));
+                            const stripeIndex = Math.floor((zigzag / (width / 4)) * (flagColors.length - 1));
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'concentric') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                            const stripeIndex = Math.floor(dist / 10) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'diamond') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const dist = Math.abs(x - centerX) + Math.abs(y - centerY);
+                            const stripeIndex = Math.floor(dist / 10) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'rays') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const angle = Math.atan2(y - centerY, x - centerX);
+                            const stripeIndex = Math.floor((angle + Math.PI) / (2 * Math.PI / (flagColors.length * 2))) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'sinwave') {
+                            const wave = Math.sin((x / width) * Math.PI * 6) * (height / 4) + (height / 2);
+                            const dist = Math.abs(y - wave);
+                            const stripeIndex = Math.floor(dist / 5) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'plaid') {
+                            const gridSize = Math.floor(width / (flagColors.length * 2));
+                            const xIndex = Math.floor(x / gridSize) % flagColors.length;
+                            const yIndex = Math.floor(y / gridSize) % flagColors.length;
+                            const stripeIndex = (xIndex + yIndex) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'fade') {
+                            const blend = y / height;
+                            const idx = Math.min(flagColors.length - 2, Math.floor(blend * (flagColors.length - 1)));
+                            const localBlend = (blend * (flagColors.length - 1)) - idx;
+                            const c1 = flagColors[idx];
+                            const c2 = flagColors[idx + 1];
+                            const r1 = parseInt(c1.substring(1, 3), 16);
+                            const g1 = parseInt(c1.substring(3, 5), 16);
+                            const b1 = parseInt(c1.substring(5, 7), 16);
+                            const r2 = parseInt(c2.substring(1, 3), 16);
+                            const g2 = parseInt(c2.substring(3, 5), 16);
+                            const b2 = parseInt(c2.substring(5, 7), 16);
+                            const rr = Math.round(r1 + (r2 - r1) * localBlend);
+                            const gg = Math.round(g1 + (g2 - g1) * localBlend);
+                            const bb = Math.round(b1 + (b2 - b1) * localBlend);
+                            stripeColor = `#${rr.toString(16).padStart(2, '0')}${gg.toString(16).padStart(2, '0')}${bb.toString(16).padStart(2, '0')}`;
+                        } else if (prideStyle === 'noise') {
+                            const hash = ((x * 374761393) + (y * 668265263)) & 0x7fffffff;
+                            const stripeIndex = hash % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        }
+                        
+                        htmlAscii += `<span style="color:${stripeColor}">${char}</span>`;
+                    }
+                    htmlAscii += '\n';
+                }
+                asciiOutput.innerHTML = htmlAscii;
+            } else if (colorMode === 'custom' && customFlagColors.length > 0) {
+                const flagColors = customFlagColors;
+                let htmlAscii = '';
+                
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        const r = pixels[offset];
+                        const g = pixels[offset + 1];
+                        const b = pixels[offset + 2];
+                        
+                        let brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                        brightness = ((brightness - 0.5) * contrast + 0.5);
+                        brightness = Math.max(0, Math.min(1, brightness));
+                        
+                        const charIndex = Math.floor(brightness * (chars.length - 1));
+                        const char = chars[charIndex];
+                        
+                        let stripeColor;
+                        if (prideStyle === 'horizontal') {
+                            const stripeIndex = Math.floor((y / height) * flagColors.length);
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'vertical') {
+                            const stripeIndex = Math.floor((x / width) * flagColors.length);
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'diagonal') {
+                            const stripeIndex = Math.floor(((x + y) / (width + height)) * flagColors.length);
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'wave') {
+                            const wave = Math.sin((x / width) * Math.PI * 4 + (y / height) * Math.PI * 2);
+                            const stripeIndex = Math.floor(((wave + 1) / 2) * (flagColors.length - 1));
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'gradient') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const maxDist = Math.sqrt(centerX * centerX + centerY * centerY);
+                            const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                            const stripeIndex = Math.floor((dist / maxDist) * (flagColors.length - 1));
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'checkerboard') {
+                            const checkSize = Math.max(1, Math.floor(width / (flagColors.length * 4)));
+                            const checkX = Math.floor(x / checkSize);
+                            const checkY = Math.floor(y / checkSize);
+                            const stripeIndex = (checkX + checkY) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'spiral') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const angle = Math.atan2(y - centerY, x - centerX);
+                            const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                            const stripeIndex = Math.floor((angle + Math.PI + dist * 0.1) / (2 * Math.PI / flagColors.length)) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'zigzag') {
+                            const zigzag = Math.abs(((x + y) % (width / 2)) - (width / 4));
+                            const stripeIndex = Math.floor((zigzag / (width / 4)) * (flagColors.length - 1));
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'concentric') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const dist = Math.sqrt((x - centerX) ** 2 + (y - centerY) ** 2);
+                            const stripeIndex = Math.floor(dist / 10) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'diamond') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const dist = Math.abs(x - centerX) + Math.abs(y - centerY);
+                            const stripeIndex = Math.floor(dist / 10) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'rays') {
+                            const centerX = width / 2;
+                            const centerY = height / 2;
+                            const angle = Math.atan2(y - centerY, x - centerX);
+                            const stripeIndex = Math.floor((angle + Math.PI) / (2 * Math.PI / (flagColors.length * 2))) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'sinwave') {
+                            const wave = Math.sin((x / width) * Math.PI * 6) * (height / 4) + (height / 2);
+                            const dist = Math.abs(y - wave);
+                            const stripeIndex = Math.floor(dist / 5) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'plaid') {
+                            const gridSize = Math.floor(width / (flagColors.length * 2));
+                            const xIndex = Math.floor(x / gridSize) % flagColors.length;
+                            const yIndex = Math.floor(y / gridSize) % flagColors.length;
+                            const stripeIndex = (xIndex + yIndex) % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        } else if (prideStyle === 'fade') {
+                            const blend = y / height;
+                            const idx = Math.min(flagColors.length - 2, Math.floor(blend * (flagColors.length - 1)));
+                            const localBlend = (blend * (flagColors.length - 1)) - idx;
+                            const c1 = flagColors[idx];
+                            const c2 = flagColors[idx + 1];
+                            const r1 = parseInt(c1.substring(1, 3), 16);
+                            const g1 = parseInt(c1.substring(3, 5), 16);
+                            const b1 = parseInt(c1.substring(5, 7), 16);
+                            const r2 = parseInt(c2.substring(1, 3), 16);
+                            const g2 = parseInt(c2.substring(3, 5), 16);
+                            const b2 = parseInt(c2.substring(5, 7), 16);
+                            const rr = Math.round(r1 + (r2 - r1) * localBlend);
+                            const gg = Math.round(g1 + (g2 - g1) * localBlend);
+                            const bb = Math.round(b1 + (b2 - b1) * localBlend);
+                            stripeColor = `#${rr.toString(16).padStart(2, '0')}${gg.toString(16).padStart(2, '0')}${bb.toString(16).padStart(2, '0')}`;
+                        } else if (prideStyle === 'noise') {
+                            const hash = ((x * 374761393) + (y * 668265263)) & 0x7fffffff;
+                            const stripeIndex = hash % flagColors.length;
+                            stripeColor = flagColors[stripeIndex];
+                        }
+                        
+                        htmlAscii += `<span style="color:${stripeColor}">${char}</span>`;
+                    }
+                    htmlAscii += '\n';
+                }
+                asciiOutput.innerHTML = htmlAscii;
+            } else {
+                let ascii = '';
+                for (let y = 0; y < height; y++) {
+                    for (let x = 0; x < width; x++) {
+                        const offset = (y * width + x) * 4;
+                        const r = pixels[offset];
+                        const g = pixels[offset + 1];
+                        const b = pixels[offset + 2];
+                        
+                        let brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                        brightness = ((brightness - 0.5) * contrast + 0.5);
+                        brightness = Math.max(0, Math.min(1, brightness));
+                        
+                        const charIndex = Math.floor(brightness * (chars.length - 1));
+                        ascii += chars[charIndex];
+                    }
+                    ascii += '\n';
+                }
+                asciiOutput.textContent = ascii;
+            }
+        }
+        
+        function applyEffect(imageData, effect) {
+            const data = imageData.data;
+            const width = imageData.width;
+            const height = imageData.height;
+            const result = new Uint8ClampedArray(data);
+            
+            if (effect === 'blur') {
+                const kernel = [1/9, 1/9, 1/9, 1/9, 1/9, 1/9, 1/9, 1/9, 1/9];
+                return applyKernel(data, width, height, kernel, 3);
+            } else if (effect === 'sharpen') {
+                const kernel = [0, -1, 0, -1, 5, -1, 0, -1, 0];
+                return applyKernel(data, width, height, kernel, 3);
+            } else if (effect === 'edge') {
+                for (let i = 0; i < data.length; i += 4) {
+                    const gray = (data[i] + data[i + 1] + data[i + 2]) / 3;
+                    result[i] = result[i + 1] = result[i + 2] = gray > 128 ? 255 : 0;
+                    result[i + 3] = 255;
+                }
+                return new ImageData(result, width, height);
+            } else if (effect === 'invert') {
+                for (let i = 0; i < data.length; i += 4) {
+                    result[i] = 255 - data[i];
+                    result[i + 1] = 255 - data[i + 1];
+                    result[i + 2] = 255 - data[i + 2];
+                }
+                return new ImageData(result, width, height);
+            } else if (effect === 'sepia') {
+                for (let i = 0; i < data.length; i += 4) {
+                    const r = data[i], g = data[i + 1], b = data[i + 2];
+                    result[i] = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+                    result[i + 1] = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+                    result[i + 2] = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+                }
+                return new ImageData(result, width, height);
+            }
+            
+            return imageData;
+        }
+        
+        function applyKernel(data, width, height, kernel, size) {
+            const result = new Uint8ClampedArray(data);
+            const half = Math.floor(size / 2);
+            
+            for (let y = half; y < height - half; y++) {
+                for (let x = half; x < width - half; x++) {
+                    for (let c = 0; c < 3; c++) {
+                        let sum = 0;
+                        for (let ky = 0; ky < size; ky++) {
+                            for (let kx = 0; kx < size; kx++) {
+                                const py = y + ky - half;
+                                const px = x + kx - half;
+                                const idx = (py * width + px) * 4 + c;
+                                sum += data[idx] * kernel[ky * size + kx];
+                            }
+                        }
+                        result[(y * width + x) * 4 + c] = Math.max(0, Math.min(255, sum));
+                    }
+                }
+            }
+            return new ImageData(result, width, height);
+        }
+        
+        function copyToClipboard() {
+            const text = asciiOutput.textContent || asciiOutput.innerText;
+            if (!text) {
+                alert('No ASCII art to copy');
+                return;
+            }
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(err => {
+                alert('Failed to copy: ' + err);
+            });
+        }
+        
+        function downloadASCII() {
+            const text = asciiOutput.textContent || asciiOutput.innerText;
+            if (!text) {
+                alert('No ASCII art to download');
+                return;
+            }
+            
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ascii-art.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        function downloadHTMLVersion() {
+            const content = asciiOutput.innerHTML || asciiOutput.textContent;
+            if (!content) {
+                alert('No ASCII art to download');
+                return;
+            }
+            
+            const htmlContent = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>ASCII Art</title>
+    <style>
+        body {
+            background: black;
+            color: white;
+            font-family: monospace;
+            padding: 20px;
+            margin: 0;
+        }
+        pre {
+            white-space: pre;
+            line-height: 1;
+            font-size: 8px;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <pre>${content}</pre>
+</body>
+</html>`;
+            
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ascii-art.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+        
+        async function downloadASCIIVideo() {
+            if (!currentVideo) {
+                alert('No video loaded');
+                return;
+            }
+            
+            alert('Recording ASCII video... This may take a moment. Click OK to start.');
+            
+            const stream = asciiOutput.captureStream ? asciiOutput.captureStream(60) : null;
+            if (!stream) {
+                alert('Video recording not supported in this browser. Try using Chrome or Edge.');
+                return;
+            }
+            
+            const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            const chunks = [];
+            
+            mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(chunks, { type: 'video/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'ascii-video.webm';
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+            
+            currentVideo.currentTime = 0;
+            currentVideo.play();
+            mediaRecorder.start();
+            
+            currentVideo.onended = () => {
+                mediaRecorder.stop();
+                currentVideo.pause();
+            };
+        }
+    </script>
+</body>
+</html>
