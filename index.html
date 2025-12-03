@@ -1043,10 +1043,14 @@
                     const a = document.createElement('a');
                     a.href = url;
                     a.download = 'ascii-video.webm';
+                    document.body.appendChild(a);
                     a.click();
-                    URL.revokeObjectURL(url);
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }, 100);
                     currentVideo.pause();
-                    alert('Video download complete!');
+                    showNotification('Video download complete!');
                 };
                 
                 let frameCount = 0;
@@ -1114,6 +1118,30 @@
                 
             } catch (err) {
                 alert('Video recording failed: ' + err.message + '\n\nTry using Chrome or Edge browser.');
+                        // Notification system
+                        function showNotification(message) {
+                            let notification = document.getElementById('notification');
+                            if (!notification) {
+                                notification = document.createElement('div');
+                                notification.id = 'notification';
+                                notification.style.position = 'fixed';
+                                notification.style.bottom = '30px';
+                                notification.style.right = '30px';
+                                notification.style.background = 'rgba(40,40,40,0.95)';
+                                notification.style.color = 'white';
+                                notification.style.padding = '16px 32px';
+                                notification.style.borderRadius = '8px';
+                                notification.style.fontSize = '1.2em';
+                                notification.style.zIndex = '9999';
+                                notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2)';
+                                document.body.appendChild(notification);
+                            }
+                            notification.textContent = message;
+                            notification.style.display = 'block';
+                            setTimeout(() => {
+                                notification.style.display = 'none';
+                            }, 3500);
+                        }
                 console.error(err);
             }
         }

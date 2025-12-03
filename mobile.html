@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <script src="ffmpeg-loader.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ASCII Converter - Mobile</title>
     <style>
@@ -139,7 +140,13 @@
                 <option value="simple">Simple</option>
                 <option value="blocks">Blocks</option>
                 <option value="unicode">Unicode</option>
+                <option value="custom">Custom Palette</option>
             </select>
+        </div>
+        <div class="control-group" id="customPaletteGroup" style="display:none;">
+            <label>Custom ASCII Palette</label>
+            <input type="text" id="customPaletteInput" placeholder="e.g. .:-=+*#%@">
+            <button id="applyCustomPaletteBtn" type="button">Apply Palette</button>
         </div>
         
         <div class="control-group">
@@ -214,6 +221,7 @@
             blocks: ' ░▒▓█',
             unicode: ' ⌊⌋⌉⌈‱⁝‼⌂⁒⁊⏕$฿₩₢௹৲₵ϐὥὟἿ⩲⩯⩨⩥⩞⩣⩄⨷⨨⨝⨕⨅⨈⨉⨆⋱⋳⋰⋮⋯⋟⋜⋛⋘⊳⊴⊠⊬⊮⊫∵∰∯ↂↈ∑∎∏∐ⅻⅸⅴⅫⁱ⁵⅔⅚■◻□◪◩◘⌌⌜◭◬◿◺◴◷◳◨◢◣◤◥◝◟◞◗◒▽▼◈◌●▴◄►◅▷▰⇿▤▪▫▯▮▦▣▥▨▬▭⇻⇺⇶⇯⇬⇫⇮⇱⇵⇷⇸⇼⇪'
         };
+        let customPalette = '';
         
         let currentImage = null;
         let currentVideo = null;
@@ -228,6 +236,26 @@
         const contrastSlider = document.getElementById('contrastSlider');
         const contrastValue = document.getElementById('contrastValue');
         const charSetSelect = document.getElementById('charSet');
+        const customPaletteGroup = document.getElementById('customPaletteGroup');
+        const customPaletteInput = document.getElementById('customPaletteInput');
+        const applyCustomPaletteBtn = document.getElementById('applyCustomPaletteBtn');
+
+        charSetSelect.addEventListener('change', () => {
+            if (charSetSelect.value === 'custom') {
+                customPaletteGroup.style.display = '';
+            } else {
+                customPaletteGroup.style.display = 'none';
+            }
+        });
+
+        applyCustomPaletteBtn.addEventListener('click', () => {
+            customPalette = customPaletteInput.value;
+            if (customPalette.trim() === '') {
+                alert('Please enter a custom ASCII palette.');
+                return;
+            }
+            charSetSelect.value = 'custom';
+        });
         const colorModeSelect = document.getElementById('colorMode');
         const prideStyleSelect = document.getElementById('prideStyle');
         const prideStyleGroup = document.getElementById('prideStyleGroup');
@@ -406,7 +434,10 @@
             
             const width = parseInt(widthSlider.value);
             const contrast = parseInt(contrastSlider.value) / 100;
-            const chars = charSets[charSetSelect.value];
+            let chars = charSets[charSetSelect.value];
+            if (charSetSelect.value === 'custom') {
+                chars = customPalette || charSets['standard'];
+            }
             const colorMode = colorModeSelect.value;
             const prideStyle = prideStyleSelect.value;
             const effect = effectSelect.value;
@@ -843,53 +874,114 @@
         
         async function downloadASCIIVideo() {
             if (!currentVideo) {
-                alert('No video loaded');
-                return;
-            }
-            
-            if (!confirm('Recording ASCII video... This will play through the entire video and record it. Click OK to start.')) {
-                return;
-            }
-            
-            try {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                
-                const fontSize = parseInt(getComputedStyle(asciiOutput).fontSize);
-                const lineHeight = parseFloat(getComputedStyle(asciiOutput).lineHeight) || fontSize;
-                const width = parseInt(widthSlider.value);
-                const aspectRatio = currentVideo.videoHeight / currentVideo.videoWidth;
-                const height = Math.floor(width * aspectRatio * 0.5);
-                
-                canvas.width = width * fontSize * 0.6;
-                canvas.height = height * lineHeight;
-                
-                ctx.fillStyle = 'black';
-                ctx.font = `${fontSize}px monospace`;
-                
-                const stream = canvas.captureStream(60);
-                const mediaRecorder = new MediaRecorder(stream, { 
-                    mimeType: 'video/webm;codecs=vp9',
-                    videoBitsPerSecond: 5000000
-                });
-                const chunks = [];
-                
-                mediaRecorder.ondataavailable = (e) => {
-                    if (e.data.size > 0) {
-                        chunks.push(e.data);
+                try {
+                    // Collect ASCII frames as PNGs
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const fontSize = parseInt(getComputedStyle(asciiOutput).fontSize);
+                    const lineHeight = parseFloat(getComputedStyle(asciiOutput).lineHeight) || fontSize;
+                    const width = parseInt(widthSlider.value);
+                    const aspectRatio = currentVideo.videoHeight / currentVideo.videoWidth;
+                    const height = Math.floor(width * aspectRatio * 0.5);
+                    canvas.width = width * fontSize * 0.6;
+                    canvas.height = height * lineHeight;
+
+                    let frames = [];
+                    currentVideo.currentTime = 0;
+                    let frameIdx = 0;
+                    let ended = false;
+
+                    function captureFrame() {
+                        ctx.fillStyle = 'black';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        const outputContent = asciiOutput.innerHTML || asciiOutput.textContent;
+                        const lines = outputContent.split('\n');
+                        ctx.fillStyle = 'white';
+                        for (let i = 0; i < lines.length && i < height; i++) {
+                            ctx.fillText(lines[i], 0, (i + 1) * lineHeight);
+                        }
+                        frames.push(canvas.toDataURL('image/png'));
                     }
-                };
-                
-                mediaRecorder.onstop = () => {
-                    const blob = new Blob(chunks, { type: 'video/webm' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = 'ascii-video.webm';
-                    a.click();
-                    URL.revokeObjectURL(url);
-                    currentVideo.pause();
-                    alert('Video download complete!');
+
+                    function processVideoFrames() {
+                        if (ended) return;
+                        captureFrame();
+                        frameIdx++;
+                        if (!currentVideo.paused && !currentVideo.ended) {
+                            requestAnimationFrame(processVideoFrames);
+                        } else {
+                            ended = true;
+                            exportMP4(frames);
+                        }
+                    }
+
+                    currentVideo.onended = () => {
+                        ended = true;
+                    };
+                    await currentVideo.play();
+                    requestAnimationFrame(processVideoFrames);
+
+                    function showNotification(message) {
+                        let notification = document.getElementById('notification');
+                        if (!notification) {
+                            notification = document.createElement('div');
+                            notification.id = 'notification';
+                            notification.style.position = 'fixed';
+                            notification.style.bottom = '30px';
+                            notification.style.right = '30px';
+                            notification.style.background = 'rgba(40,40,40,0.95)';
+                            notification.style.color = 'white';
+                            notification.style.padding = '16px 32px';
+                            notification.style.borderRadius = '8px';
+                            notification.style.fontSize = '1.2em';
+                            notification.style.zIndex = '9999';
+                            notification.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2)';
+                            document.body.appendChild(notification);
+                        }
+                        notification.textContent = message;
+                        notification.style.display = 'block';
+                        setTimeout(() => {
+                            notification.style.display = 'none';
+                        }, 3500);
+                    }
+
+                    function exportMP4(frames) {
+                        showNotification('Encoding video...');
+                        window.FFmpegLoader.loadFFmpeg(async (FFmpeg) => {
+                            const ffmpeg = FFmpeg.createFFmpeg({ log: true });
+                            await ffmpeg.load();
+                            for (let i = 0; i < frames.length; i++) {
+                                const img = frames[i].replace(/^data:image\/png;base64,/, '');
+                                await ffmpeg.FS('writeFile', `frame${i}.png`, Uint8Array.from(atob(img), c => c.charCodeAt(0)));
+                            }
+                            const inputList = frames.map((_, i) => `frame${i}.png`).join('|');
+                            await ffmpeg.run('-framerate', '30', '-i', 'frame%d.png', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', 'output.mp4');
+                            const data = ffmpeg.FS('readFile', 'output.mp4');
+                            const blob = new Blob([data.buffer], { type: 'video/mp4' });
+                            const url = URL.createObjectURL(blob);
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'ascii-video.mp4';
+                            document.body.appendChild(a);
+                            a.click();
+                            setTimeout(() => {
+                                document.body.removeChild(a);
+                                URL.revokeObjectURL(url);
+                            }, 100);
+                            showNotification('MP4 download complete!');
+                        });
+                    }
+                } catch (err) {
+                    alert('Video recording failed: ' + err.message + '\n\nTry using Chrome or Edge browser.');
+                    console.error(err);
+                }
+                            }
+                            notification.textContent = message;
+                            notification.style.display = 'block';
+                            setTimeout(() => {
+                                notification.style.display = 'none';
+                            }, 3500);
+                        }
                 };
                 
                 let frameCount = 0;
