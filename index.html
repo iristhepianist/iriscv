@@ -117,8 +117,15 @@
                 <option value="simple">Simple</option>
                 <option value="blocks">Blocks</option>
                 <option value="unicode">Unicode</option>
+                    <option value="custom">Custom</option>
             </select>
         </div>
+
+            <div class="control-group" id="customPaletteGroup" style="display:none;">
+                <label for="customPalette">Custom ASCII Palette:</label>
+                <input type="text" id="customPalette" placeholder="Type your characters here" style="width:100%;padding:8px;border:1px solid #ddd;">
+                <button id="applyCustomPalette" style="margin-top:5px;">Apply Palette</button>
+            </div>
         
         <div class="control-group">
             <label for="colorMode">Color Mode:</label>
@@ -229,6 +236,10 @@
         const contrastSlider = document.getElementById('contrastSlider');
         const contrastValue = document.getElementById('contrastValue');
         const charSetSelect = document.getElementById('charSet');
+            const customPaletteGroup = document.getElementById('customPaletteGroup');
+            const customPaletteInput = document.getElementById('customPalette');
+            const applyCustomPaletteBtn = document.getElementById('applyCustomPalette');
+            let customPalette = '';
         const colorModeSelect = document.getElementById('colorMode');
         const prideStyleSelect = document.getElementById('prideStyle');
         const prideStyleGroup = document.getElementById('prideStyleGroup');
@@ -537,7 +548,10 @@
             
             const width = parseInt(widthSlider.value);
             const contrast = parseInt(contrastSlider.value) / 100;
-            const chars = charSets[charSetSelect.value];
+            let chars = charSets[charSetSelect.value];
+            if (charSetSelect.value === 'custom' && customPalette) {
+                chars = customPalette;
+            }
             const colorMode = colorModeSelect.value;
             const prideStyle = prideStyleSelect.value;
             const effect = effectSelect.value;
@@ -959,16 +973,28 @@
     </style>
 </head>
 <body>
-    <pre>${content}</pre>
+            <label for="customPalette">Custom ASCII Palette:</label>
+            <input type="text" id="customPalette" placeholder="Type your characters here" style="width:100%;padding:8px;border:1px solid #ddd;">
+            <button id="applyCustomPalette" style="margin-top:5px;">Apply Palette</button>
 </body>
 </html>`;
             
             const blob = new Blob([htmlContent], { type: 'text/html' });
-            const url = URL.createObjectURL(blob);
+                customPaletteGroup.style.display = 'block';
             const a = document.createElement('a');
             a.href = url;
             a.download = 'ascii-art.html';
             a.click();
+
+        applyCustomPaletteBtn.addEventListener('click', function() {
+            const val = customPaletteInput.value.trim();
+            if (!val) {
+                alert('Please enter a custom ASCII palette.');
+                return;
+            }
+            customPalette = val;
+            convertToASCII();
+        });
             URL.revokeObjectURL(url);
         }
         
