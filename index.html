@@ -187,6 +187,9 @@
     </footer>
     
     <script>
+        const BACKEND_URL = 'http://localhost:5000';
+        let usePythonBackend = true;
+        
         const charSets = {
             standard: ' .:-=+*#%@',
             detailed: ' .\':;,^-~"+<>i!lI?/\\|()1{}[]rcvunxzjftLCJUYXZO0Qoahkbdpqwm*WMB8&%$#@',
@@ -194,6 +197,24 @@
             blocks: ' ░▒▓█',
             unicode: ' ⌊⌋⌉⌈‱⁝‼⌂⁒⁊⏕$฿₩₢௹৲₵ϐὥὟἿ⩲⩯⩨⩥⩞⩣⩄⨷⨨⨝⨕⨅⨈⨉⨆⋱⋳⋰⋮⋯⋟⋜⋛⋘⊳⊴⊠⊬⊮⊫∵∰∯ↂↈ∑∎∏∐ⅻⅸⅴⅫⁱ⁵⅔⅚■◻□◪◩◘⌌⌜◭◬◿◺◴◷◳◨◢◣◤◥◝◟◞◗◒▽▼◈◌●▴◄►◅▷▰⇿▤▪▫▯▮▦▣▥▨▬▭⇻⇺⇶⇯⇬⇫⇮⇱⇵⇷⇸⇼⇪'
         };
+        
+        async function checkBackendHealth() {
+            try {
+                const response = await fetch(`${BACKEND_URL}/health`);
+                return response.ok;
+            } catch {
+                return false;
+            }
+        }
+        
+        checkBackendHealth().then(isHealthy => {
+            if (isHealthy) {
+                console.log('✓ Python backend is running - using fast mode');
+            } else {
+                console.log('⚠ Python backend not available - using JavaScript fallback');
+                usePythonBackend = false;
+            }
+        });
         
         let currentImage = null;
         let currentVideo = null;
@@ -430,11 +451,89 @@
             contrastValue.textContent = contrastSlider.value + '%';
         }
         
-        function convertToASCII() {
+        async function convertToASCII() {
             if (!currentImage) {
                 alert('Please upload an image or video first');
                 return;
             }
+            
+            if (usePythonBackend) {
+                await convertWithPython();
+            } else {
+                convertWithJavaScript();
+            }
+        }
+        
+        async function convertWithPython() {
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = currentImage.width;
+                canvas.height = currentImage.height;
+                ctx.drawImage(currentImage, 0, 0);
+                const imageData = canvas.toDataURL('image/png');
+                
+                const response = await fetch(`${BACKEND_URL}/convert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        image: imageData,
+                        width: parseInt(widthSlider.value),
+                        contrast: parseInt(contrastSlider.value) / 100,
+                        charSet: charSetSelect.value,
+                        colorMode: colorModeSelect.value,
+                        prideStyle: prideStyleSelect.value,
+                        effect: effectSelect.value,
+                        customColors: customFlagColors
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayPythonResult(data.ascii);
+                } else {
+                    throw new Error(data.error);
+                }
+            } catch (err) {
+                console.error('Python backend error:', err);
+                alert('Python backend failed, falling back to JavaScript');
+                usePythonBackend = false;
+                convertWithJavaScript();
+            }
+        }
+        
+        function displayPythonResult(asciiData) {
+            const colorMode = colorModeSelect.value;
+            
+            if (colorMode === 'bw') {
+                let ascii = '';
+                for (let row of asciiData) {
+                    for (let cell of row) {
+                        ascii += cell.char;
+                    }
+                    ascii += '\n';
+                }
+                asciiOutput.textContent = ascii;
+            } else {
+                let htmlAscii = '';
+                for (let row of asciiData) {
+                    for (let cell of row) {
+                        if (cell.color) {
+                            htmlAscii += `<span style="color:${cell.color}">${cell.char}</span>`;
+                        } else {
+                            htmlAscii += cell.char;
+                        }
+                    }
+                    htmlAscii += '\n';
+                }
+                asciiOutput.innerHTML = htmlAscii;
+            }
+        }
+        
+        function convertWithJavaScript() {
             
             const width = parseInt(widthSlider.value);
             const contrast = parseInt(contrastSlider.value) / 100;
@@ -879,36 +978,118 @@
                 return;
             }
             
-            alert('Recording ASCII video... This may take a moment. Click OK to start.');
-            
-            const stream = asciiOutput.captureStream ? asciiOutput.captureStream(60) : null;
-            if (!stream) {
-                alert('Video recording not supported in this browser. Try using Chrome or Edge.');
+            if (!confirm('Recording ASCII video... This will play through the entire video and record it. Click OK to start.')) {
                 return;
             }
             
-            const mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-            const chunks = [];
-            
-            mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
-            mediaRecorder.onstop = () => {
-                const blob = new Blob(chunks, { type: 'video/webm' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = 'ascii-video.webm';
-                a.click();
-                URL.revokeObjectURL(url);
-            };
-            
-            currentVideo.currentTime = 0;
-            currentVideo.play();
-            mediaRecorder.start();
-            
-            currentVideo.onended = () => {
-                mediaRecorder.stop();
-                currentVideo.pause();
-            };
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                const fontSize = parseInt(getComputedStyle(asciiOutput).fontSize);
+                const lineHeight = parseFloat(getComputedStyle(asciiOutput).lineHeight) || fontSize;
+                const width = parseInt(widthSlider.value);
+                const aspectRatio = currentVideo.videoHeight / currentVideo.videoWidth;
+                const height = Math.floor(width * aspectRatio * 0.5);
+                
+                canvas.width = width * fontSize * 0.6;
+                canvas.height = height * lineHeight;
+                
+                ctx.fillStyle = 'black';
+                ctx.font = `${fontSize}px monospace`;
+                
+                const stream = canvas.captureStream(60);
+                const mediaRecorder = new MediaRecorder(stream, { 
+                    mimeType: 'video/webm;codecs=vp9',
+                    videoBitsPerSecond: 5000000
+                });
+                const chunks = [];
+                
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) {
+                        chunks.push(e.data);
+                    }
+                };
+                
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(chunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'ascii-video.webm';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    currentVideo.pause();
+                    alert('Video download complete!');
+                };
+                
+                let frameCount = 0;
+                const fps = 60;
+                const frameDuration = 1000 / fps;
+                let lastFrameTime = 0;
+                
+                function drawFrame() {
+                    const currentTime = Date.now();
+                    if (currentTime - lastFrameTime >= frameDuration) {
+                        ctx.fillStyle = 'black';
+                        ctx.fillRect(0, 0, canvas.width, canvas.height);
+                        
+                        const outputContent = asciiOutput.innerHTML || asciiOutput.textContent;
+                        const lines = outputContent.split('\n');
+                        
+                        if (asciiOutput.innerHTML && colorModeSelect.value !== 'bw') {
+                            const tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = outputContent;
+                            const lineElements = tempDiv.innerHTML.split('\n');
+                            
+                            for (let i = 0; i < lineElements.length && i < height; i++) {
+                                const lineDiv = document.createElement('div');
+                                lineDiv.innerHTML = lineElements[i];
+                                const spans = lineDiv.querySelectorAll('span');
+                                let x = 0;
+                                
+                                if (spans.length > 0) {
+                                    spans.forEach(span => {
+                                        ctx.fillStyle = span.style.color || 'white';
+                                        ctx.fillText(span.textContent, x * fontSize * 0.6, (i + 1) * lineHeight);
+                                        x += span.textContent.length;
+                                    });
+                                } else {
+                                    ctx.fillStyle = 'white';
+                                    ctx.fillText(lineDiv.textContent, 0, (i + 1) * lineHeight);
+                                }
+                            }
+                        } else {
+                            ctx.fillStyle = 'white';
+                            for (let i = 0; i < lines.length && i < height; i++) {
+                                ctx.fillText(lines[i], 0, (i + 1) * lineHeight);
+                            }
+                        }
+                        
+                        lastFrameTime = currentTime;
+                    }
+                    
+                    if (!currentVideo.paused && !currentVideo.ended) {
+                        requestAnimationFrame(drawFrame);
+                    }
+                }
+                
+                currentVideo.currentTime = 0;
+                mediaRecorder.start();
+                
+                currentVideo.onended = () => {
+                    setTimeout(() => {
+                        mediaRecorder.stop();
+                    }, 500);
+                };
+                
+                await currentVideo.play();
+                requestAnimationFrame(drawFrame);
+                
+            } catch (err) {
+                alert('Video recording failed: ' + err.message + '\n\nTry using Chrome or Edge browser.');
+                console.error(err);
+            }
         }
     </script>
 </body>
