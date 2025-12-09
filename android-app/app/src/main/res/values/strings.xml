@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ASCII Converter</string>
+    
+    <string-array name="char_sets">
+        <item>Standard</item>
+        <item>Detailed</item>
+        <item>Simple</item>
+        <item>Blocks</item>
+        <item>Unicode</item>
+        <item>Custom</item>
+    </string-array>
+    
+    <string-array name="color_modes">
+        <item>Black &amp; White</item>
+        <item>Color</item>
+    </string-array>
+</resources>
